@@ -17,6 +17,9 @@ map.addLayer(drawnItems);
 //hämta knappaen för att rita polygoner
 const drawPolygonButton = document.getElementById('drawPolygonButton');
 
+//hämta knappen för att söka platser inom ett område
+const searchSpatialButton = document.getElementById('searchSpatialButton');
+
 //väljer färg på kartnålen beroende på vilken kategori som platsen tillhör
 function getMarkerIcon(category) {
     const colors = {
@@ -301,7 +304,7 @@ function showPlaces(places) {
         deleteButton.innerHTML = '<i class="fa-solid fa-trash"></i>';
         deleteButton.classList.add('delete-button');
         deleteButton.title = 'Ta bort plats';
-        deleteButton.setAttribute('arial-label', 'Ta bort plats');
+        deleteButton.setAttribute('aria-label', 'Ta bort plats');
 
         actions.append(editButton, deleteButton);
 
@@ -404,8 +407,16 @@ drawPolygonButton.addEventListener('click', () => {
     instructionModal.classList.add('show');
 });
 
+//klicka på knappen för att söka platser inom ett område
+searchSpatialButton.addEventListener('click', () => {
+    instructionMode = 'spatial';
+    instructionTitle.textContent = 'Sök platser inom ett område på kartan';
+    instructionText.textContent = 'Markera ett område för att hitta platserna som finns sparade på kartan inom detta område';
+    instructionModal.classList.add('show');
+});
+
 //när användaren har ritat klart en polygon
-map.on(L.Draw.Event.CREATED, (e) => {
+map.on(L.Draw.Event.CREATED, async (e) => {
     const layer = e.layer;
     //sparar polygonen
     drawnItems.addLayer(layer);
@@ -421,7 +432,39 @@ map.on(L.Draw.Event.CREATED, (e) => {
     //skapar WKT-strängen
     pendingPolygonWkt = `POLYGON((${wktCoordinates.join(', ')}))`;
 
-    console.log("WTK:", pendingPolygonWkt);
+    console.log("WKT:", pendingPolygonWkt);
+
+    if (instructionMode === 'spatial') {
+
+    console.log("Spatial sökning vald");
+
+    // Skickar sökpolygonen till API:et
+    const response = await fetch('/api/places/search', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            wkt: pendingPolygonWkt
+        })
+    });
+
+    // Kontrollerar om sökningen lyckades
+    if (!response.ok) {
+        alert("Det gick inte att genomföra den spatiala sökningen.");
+        return;
+    }
+
+    // Hämtar platserna som API:et returnerar
+    const matchingPlaces = await response.json();
+
+    console.log("Träffar:", matchingPlaces);
+
+    // Visar sökresultatet på kartan och i listan
+    showPlaces(matchingPlaces);
+
+    return;
+}
 
     //förbereder formuläret
     editingPlaceId = null;
@@ -457,7 +500,19 @@ instructionOkButton.addEventListener('click', () => {
             showArea: true
         });
         polygonDrawer.enable();
-    }
+
+    } else if (instructionMode === 'spatial') {
+        const polygonDrawer = new L.Draw.Polygon(map, {
+            shapeOptions: {
+                color: '#527B96',
+                fillColor: '#527B96',
+                fillOpacity: 0.3
+            },
+            allowIntersection: false,
+            showArea: true
+        }); 
+        polygonDrawer.enable();
+    }    
 
 });
 
