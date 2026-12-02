@@ -112,7 +112,6 @@ places.MapPost("/search", async (SearchRequest request, PlaceDb db) =>
     return Results.Ok(response);
 });
 
-
 //uppdatera en plats
 places.MapPut("/{id}", async (int id, Place input, PlaceDb db) =>
 {
