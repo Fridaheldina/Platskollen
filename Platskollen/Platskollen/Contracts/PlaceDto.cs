@@ -8,6 +8,7 @@ public record PlaceDto(
     string? Description,
     double? Latitude,
     double? Longitude,
+    // string? srid / projection,
     string? Wkt,
     string GeometryType,
     DateTime CreatedAt);
