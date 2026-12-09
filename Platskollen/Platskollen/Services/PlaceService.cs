@@ -6,10 +6,12 @@ using Platskollen.Contracts;
 public class PlaceService : IPlaceService
 {
     private readonly PlaceDb _placeDb;
+    private readonly IAddressService _addressService;
 
-    public PlaceService(PlaceDb placeDb)
+    public PlaceService(PlaceDb placeDb, IAddressService addressService)
     {
         _placeDb = placeDb;
+        _addressService = addressService;
     }
 
     //hämtar alla platser
@@ -37,6 +39,8 @@ public class PlaceService : IPlaceService
         //skapar ny plats
         Place placeDb = new();
 
+
+
         placeDb.Name = request.Name;
         placeDb.Category = request.Category;
         placeDb.Description = request.Description;
@@ -61,6 +65,9 @@ public class PlaceService : IPlaceService
             point.SRID = 4326;
 
             placeDb.Geometry = point;
+
+            string address = await _addressService.GetAddressAsync(point.AsText(), "4326", ct);
+
         }
         else if (request.GeometryType == "Polygon")
         {
@@ -134,18 +141,3 @@ public class PlaceService : IPlaceService
         return (place.ToDto(), null);
     }
 }
-
-
-
-
-
-// //ta bort en plats via id
-// places.MapDelete("/{id}", async (int id, PlaceDb db) =>
-// {
-//     var place = await db.Places.FindAsync(id);
-//     if (place is null) return Results.NotFound();
-
-//     db.Places.Remove(place);
-//     await db.SaveChangesAsync();
-//     return Results.NoContent();
-// });
