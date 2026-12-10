@@ -40,3 +40,24 @@ Content-Type: application/json
  {
     "wkt": "POLYGON ((15 65, 16 65, 16 66, 15 66, 15 65))"
  }
+
+
+### Testar GET med ID som inte finns
+GET http://localhost:5166/api/places/99999
+
+### Testar POST utan koordinater
+POST http://localhost:5166/api/places
+Content-Type: application/json
+
+{
+  "name": "Testplats",
+  "category": "Utflyktsmål",
+  "description": "Testar felhantering",
+  "geometryType": "Point",
+  "latitude": null,
+  "longitude": null,
+  "wkt": null
+}
+
+### Testar GET som kastar ett 500-fel
+GET http://localhost:5166/test-error
