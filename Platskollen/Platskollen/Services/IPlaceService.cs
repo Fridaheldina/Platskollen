@@ -1,0 +1,19 @@
+using Platskollen.Contracts;
+public interface IPlaceService
+{
+    Task<List<PlaceDto>> GetAllAsync(CancellationToken ct);
+    Task<PlaceDto?> GetByIdAsync(int id, CancellationToken ct);
+
+    Task<(PlaceDto? Place, string? Error)> CreateAsync(
+        CreatePlaceDto request, 
+        CancellationToken ct);
+
+    Task<(PlaceDto? Place, string? Error)> UpdateAsync(
+        int id,
+        UpdatePlaceDto request,
+        CancellationToken ct);
+
+    Task<(PlaceDto? Place, string? Error)> DeleteAsync(
+        int id,
+        CancellationToken ct);
+}
