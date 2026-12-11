@@ -61,3 +61,44 @@ Content-Type: application/json
 
 ### Testar GET som kastar ett 500-fel
 GET http://localhost:5166/test-error
+
+
+### Testar tomt namn
+POST {{host}}/api/places
+Content-Type: application/json
+
+{
+    "name": "",
+    "category": "Boende",
+    "description": "Testar validering",
+    "geometryType": "Point",
+    "latitude": 65.8,
+    "longitude": 15.1
+}
+
+### Testar för långt namn
+POST {{host}}/api/places
+Content-Type: application/json
+
+{
+    "name": "Detta är ett testnamn som ska vara längre än hundra tecken för att kontrollera att maxlängdsvalideringen fungerar korrekt i API:et",
+    "category": "Boende",
+    "description": "Testar validering",
+    "geometryType": "Point",
+    "latitude": 65.8,
+    "longitude": 15.1
+}
+
+
+### Testar för lång beskrivning
+POST {{host}}/api/places
+Content-Type: application/json
+
+{
+    "name": "Testplats",
+    "category": "Boende",
+    "description": "{{ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd}",
+    "geometryType": "Point",
+    "latitude": 65.8,
+    "longitude": 15.1
+}

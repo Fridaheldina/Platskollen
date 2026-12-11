@@ -30,6 +30,16 @@ public static class PlaceEndpoints
             IPlaceService service,
             CancellationToken ct) =>
         {
+            var errors = DtoValidator.Validate(request);
+
+            Console.WriteLine($"Antal valideringsfel: {errors.Count}");
+            Console.WriteLine($"Beskrivningens längd: {request.Description?.Length}");
+
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
             var result = await service.CreateAsync(request, ct);
 
             if (result.Error != null)
@@ -53,6 +63,14 @@ public static class PlaceEndpoints
             IPlaceService service,
             CancellationToken ct) =>
         {
+
+            var errors = DtoValidator.Validate(request);
+
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
             var result = await service.UpdateAsync(id, request, ct);
 
             if (result.Error != null)
@@ -84,7 +102,7 @@ public static class PlaceEndpoints
 
             return Results.Ok(result.Place);
         });
-        
+
 
         return places;
     }
