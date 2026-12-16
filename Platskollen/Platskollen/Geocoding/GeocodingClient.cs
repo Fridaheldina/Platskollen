@@ -9,7 +9,7 @@ public class GeocodingClient : IGeocodingClient
         _httpClient = httpClient;
     }
 
-    public async Task<string> GeocodeAsync(GeocodingRequest request, CancellationToken ct)
+    public async Task<string?> GeocodeAsync(GeocodingRequest request, CancellationToken ct)
     {
         var geometry = new WKTReader().Read(request.Wkt);
         var longitude = geometry.Coordinate.X;
@@ -32,8 +32,15 @@ public class GeocodingClient : IGeocodingClient
         var response = await _httpClient.PostAsJsonAsync("geocode/reverse", requestBody, ct);
 
         response.EnsureSuccessStatusCode();
+        
         GeocodingResponse[]? result = await response.Content.ReadFromJsonAsync<GeocodingResponse[]?>(ct);
 
-        return result?.FirstOrDefault()?.Title ?? throw new Exception("Geocoding failed: No title returned");
+        // om geocode inte hittar någon adress så returneras null
+        if (result == null || !result.Any())
+        {
+            return null;
+        }
+
+        return result.FirstOrDefault()?.Title;
     }
 }

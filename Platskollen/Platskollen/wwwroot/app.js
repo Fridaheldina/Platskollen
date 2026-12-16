@@ -53,6 +53,7 @@ const addPlaceButton = document.getElementById('addPlaceButton');
 const modal = document.getElementById('addPlaceModal');
 const addPlaceForm = document.getElementById('addPlaceForm');
 const cancelButton = document.getElementById('cancelButton');
+const placeAddress = document.getElementById('placeAddress');
 // Element till bekräftelserutan
 const deletePlaceModal = document.getElementById('deletePlaceModal');
 const deletePlaceMessage = document.getElementById('deletePlaceMessage');
@@ -69,6 +70,8 @@ let editingPlaceId = null;
 
 let pendingPolygonWkt = null;
 let pendingPolygonLayer = null;
+
+let fetchedAddress = null;
 
 let instructionMode = 'place';
 
@@ -88,6 +91,9 @@ function popupFor(place) {
     description.textContent = `Beskrivning: ${place.description || 'Ingen beskrivning tillgänglig'}`;
     const coordinates = document.createElement('p');
 
+    const address = document.createElement('p');
+    address.textContent = `Adress: ${place.address || 'Ingen adress tillgänglig inom 1km från denna punkt...'}`;
+
     if (place.geometryType === "Polygon") {
         coordinates.textContent = "Typ: Område";
     } else {
@@ -95,7 +101,7 @@ function popupFor(place) {
             `Koordinater: ${place.latitude}, ${place.longitude}`;
     }
 
-    div.append(title, category, description, coordinates);
+    div.append(title, category, description, address, coordinates);
     return div;
 }
 
@@ -317,6 +323,7 @@ function showPlaces(places) {
             document.getElementById('placeName').value = place.name;
             document.getElementById('placeCategory').value = place.category;
             document.getElementById('placeDescription').value = place.description || '';
+            placeAddress.value = place.address || '';
             //om det är en punktplats så visas koordinaterna
             //är det ett polygon så lämnas koordinaterna tomma
             document.getElementById('placeLatitude').value = place.geometryType === "Point" ? place.latitude : '';
@@ -517,19 +524,55 @@ instructionOkButton.addEventListener('click', () => {
 });
 
 //klicka på kartan
-map.on('click', (e) => {
+map.on('click', async (e) => {
     if (!addingPlace) return;
 
     editingPlaceId = null;
     addPlaceForm.reset();
+
     modal.querySelector('h2').textContent = 'Lägg till en plats';
 
-    document.getElementById('placeLatitude').value = e.latlng.lat;
-    document.getElementById('placeLongitude').value = e.latlng.lng;
+    //hämtar koordinaterna där användaren klickade och fyller i formuläret
+    const latitude = e.latlng.lat;
+    const longitude = e.latlng.lng;
 
+    document.getElementById('placeLatitude').value = latitude;
+    document.getElementById('placeLongitude').value = longitude;
+
+    //visar formuläret
     modal.classList.add('show');
 
+    //återställer adressen inför en ny hämtning
+    fetchedAddress = null;
+
+    //visar var addressen hämtas
+    placeAddress.value = 'Hämtar adress...'
+
     addingPlace = false;
+
+    try {
+        //skickar koordinaterna till backend
+        const response = await fetch(
+            `/api/places/nearest-address?latitude=${latitude}&longitude=${longitude}`
+        );
+        
+        if (!response.ok) {
+            throw new Error('Kunde inte hämta adressen');
+        }
+
+        const data = await response.json();
+
+        //sparar den faktiska adressen separat
+        fetchedAddress = data.address ?? null;
+        //visar adressen eller ett meddelande i formuläret
+        placeAddress.value = fetchedAddress ?? 'Ingen adress hittades inom 1km...';
+
+    } catch (error) {
+        console.error('Fel vid adresshämtning:', error);
+
+        fetchedAddress = null;
+        placeAddress.value = 'Adress kunde inte hämtas till denna punkt...';
+    }
 });
 
 //knappen för att avbryta lägg till plats
@@ -561,6 +604,7 @@ addPlaceForm.addEventListener('submit', async (e) => {
         name: document.getElementById('placeName').value,
         category: document.getElementById('placeCategory').value,
         description: document.getElementById('placeDescription').value,
+        address: isPolygon ? null : fetchedAddress,
 
         latitude: isPolygon ? null :
             parseFloat(document.getElementById('placeLatitude').value),

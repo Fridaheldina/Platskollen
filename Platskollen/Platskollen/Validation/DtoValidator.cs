@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Platskollen;
 public static class DtoValidator
 {
     public static Dictionary<string, string[]> Validate<T>(T dto)
@@ -17,6 +18,16 @@ public static class DtoValidator
             var value = property.GetValue(dto);
 
             Validator.TryValidateProperty(value, context, results);
+
+            if (property.Name == "Category" &&
+            value is string category &&
+            !string.IsNullOrWhiteSpace(category) &&
+            !PlaceCategories.Allowed.Contains(category))
+            {
+                results.Add(new ValidationResult(
+                    "Välj en giltig kategori!",
+                    [property.Name]));
+            }
 
             if (results.Count > 0)
             {
