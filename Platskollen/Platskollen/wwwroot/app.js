@@ -82,23 +82,26 @@ function popupFor(place) {
 
     const title = document.createElement('strong');
     title.textContent = place.name;
+    title.classList.add('popup-title');
 
     const category = document.createElement('p');
-    category.textContent = `Kategori: ${place.category}`;
+    category.textContent = place.category;
+    category.classList.add('place-category');
+    category.classList.add(`category-${place.category.toLowerCase()}`);
 
     const description = document.createElement('p');
-
-    description.textContent = `Beskrivning: ${place.description || 'Ingen beskrivning tillgänglig'}`;
-    const coordinates = document.createElement('p');
+    description.innerHTML = `<strong>Beskrivning:</strong> ${place.description || 'Ingen beskrivning tillgänglig'}`;
 
     const address = document.createElement('p');
-    address.textContent = `Adress: ${place.address || 'Ingen adress tillgänglig inom 1km från denna punkt...'}`;
+    address.innerHTML = `<strong>Adress:</strong> ${place.address || 'Ingen adress tillgänglig inom 1km från denna punkt...'}`;
+
+    const coordinates = document.createElement('p');
+
 
     if (place.geometryType === "Polygon") {
-        coordinates.textContent = "Typ: Område";
+    coordinates.innerHTML = `<strong>Typ:</strong> Område`;
     } else {
-        coordinates.textContent =
-            `Koordinater: ${place.latitude}, ${place.longitude}`;
+        coordinates.innerHTML = `<strong>Koordinater:</strong> ${place.latitude}, ${place.longitude}`;
     }
 
     div.append(title, category, description, address, coordinates);
