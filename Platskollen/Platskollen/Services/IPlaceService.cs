@@ -9,6 +9,10 @@ public interface IPlaceService
         double longitude,
         CancellationToken ct);
 
+    Task<string?> GetPolygonAddressAsync(
+        string wkt,
+        CancellationToken ct);
+
     Task<(PlaceDto? Place, string? Error)> CreateAsync(
         CreatePlaceDto request, 
         CancellationToken ct);

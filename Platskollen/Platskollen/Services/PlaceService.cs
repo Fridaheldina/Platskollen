@@ -81,6 +81,16 @@ public class PlaceService : IPlaceService
                 var polygon = new WKTReader().Read(request.Wkt);
                 polygon.SRID = 4326;
 
+                //hämtar en punkt som garanterat ligger inuti polygonen
+                var interiorPoint = polygon.InteriorPoint;
+
+                //hämtar närmaste adress inom 1000m från punkten
+                placeDb.Address = await _addressService.GetAddressAsync(
+                    interiorPoint.AsText(), 
+                    "4326", 
+                    ct);
+                
+                //sparar polygonens geometri på platsen
                 placeDb.Geometry = polygon;
             }
             else
@@ -104,19 +114,44 @@ public class PlaceService : IPlaceService
     double latitude,
     double longitude,
     CancellationToken ct)
-{
-    // Omvandlar koordinaterna till en punkt med SRID 4326
-    var point = new Point(longitude, latitude)
     {
-        SRID = 4326
-    };
+        // Omvandlar koordinaterna till en punkt med SRID 4326
+        var point = new Point(longitude, latitude)
+        {
+            SRID = 4326
+        };
 
-    // Hämtar adressen från adressservicen
-    return await _addressService.GetAddressAsync(
-        point.AsText(),
-        "4326",
-        ct);
-}
+        // Hämtar adressen från adressservicen
+        return await _addressService.GetAddressAsync(
+            point.AsText(),
+            "4326",
+            ct);
+    }
+
+
+
+    //hämtar adress från centrumpunkten på en polygon
+    public async Task<string?> GetPolygonAddressAsync(
+        string wkt,
+        CancellationToken ct)
+    {
+        //omvandlar polygonens WKT-sträng till en geometri
+        var polygon = new WKTReader().Read(wkt);
+
+        //anger koordinatsystemet WGS84
+        polygon.SRID = 4326;
+
+        //hämtar en punkt som ligger inuti polygonen
+        var interiorPoint = polygon.InteriorPoint;
+
+        //hämtar närmsta adress inom 1000m från punkten
+        return await _addressService.GetAddressAsync(
+            interiorPoint.AsText(),
+            "4326",
+            ct);
+    }
+
+
 
     //uppdatera en plats
     public async Task<(PlaceDto? Place, string? Error)> UpdateAsync(
