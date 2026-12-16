@@ -4,6 +4,11 @@ public interface IPlaceService
     Task<List<PlaceDto>> GetAllAsync(CancellationToken ct);
     Task<PlaceDto?> GetByIdAsync(int id, CancellationToken ct);
 
+    Task<string?> GetAddressAsync(
+        double latitude,
+        double longitude,
+        CancellationToken ct);
+
     Task<(PlaceDto? Place, string? Error)> CreateAsync(
         CreatePlaceDto request, 
         CancellationToken ct);

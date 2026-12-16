@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using NetTopologySuite.IO;
 using Platskollen.Contracts;
+using NetTopologySuite.Geometries;
 
 public class PlaceService : IPlaceService
 {
@@ -36,62 +37,86 @@ public class PlaceService : IPlaceService
         CreatePlaceDto request,
         CancellationToken ct)
     {
-        //skapar ny plats
-        Place placeDb = new();
 
-
-
-        placeDb.Name = request.Name;
-        placeDb.Category = request.Category;
-        placeDb.Description = request.Description;
-        placeDb.CreatedAt = DateTime.UtcNow;
-
-        //kontrollerar vilken typ av geometri som skickas
-        if (request.GeometryType == "Point")
+        try
         {
-            if (request.Latitude == null || request.Longitude == null)
+            //skapar ny plats
+            Place placeDb = new();
+
+            placeDb.Name = request.Name;
+            placeDb.Category = request.Category;
+            placeDb.Description = request.Description;
+            placeDb.Address = request.Address;
+            placeDb.CreatedAt = DateTime.UtcNow;
+
+            //kontrollerar vilken typ av geometri som skickas
+            if (request.GeometryType == "Point")
             {
-                return (null, "En punkt måste ha latitude och longitud");
+                if (request.Latitude == null || request.Longitude == null)
+                {
+                    return (null, "En punkt måste ha latitude och longitud");
+                }
+
+                //omvandlar koordinaterna till wkt och sedan till en geometri
+                var point = new WKTReader().Read(
+                    string.Format(
+                        CultureInfo.InvariantCulture,
+                        "POINT ({0} {1})",
+                        request.Longitude,
+                        request.Latitude));
+
+                point.SRID = 4326;
+
+                placeDb.Geometry = point;
+
             }
-
-            //omvandlar koordinaterna till wkt och sedan till en geometri
-            var point = new WKTReader().Read(
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    "POINT ({0} {1})",
-                    request.Longitude,
-                    request.Latitude));
-
-            point.SRID = 4326;
-
-            placeDb.Geometry = point;
-
-            string address = await _addressService.GetAddressAsync(point.AsText(), "4326", ct);
-
-        }
-        else if (request.GeometryType == "Polygon")
-        {
-            if (string.IsNullOrWhiteSpace(request.Wkt))
+            else if (request.GeometryType == "Polygon")
             {
-                return (null, "En polygon måste ha WKT");
+                if (string.IsNullOrWhiteSpace(request.Wkt))
+                {
+                    return (null, "En polygon måste ha WKT");
+                }
+
+                //omvandlar wkt till en geometri
+                var polygon = new WKTReader().Read(request.Wkt);
+                polygon.SRID = 4326;
+
+                placeDb.Geometry = polygon;
             }
-
-            //omvandlar wkt till en geometri
-            var polygon = new WKTReader().Read(request.Wkt);
-            polygon.SRID = 4326;
-
-            placeDb.Geometry = polygon;
+            else
+            {
+                return (null, "Ogiltig geometrityp");
+            }
+            //sparar platsen i databasen
+            _placeDb.Places.Add(placeDb);
+            await _placeDb.SaveChangesAsync(ct);
+            //omvandlar den sparade platsen till en DTO och returnerar den
+            return (placeDb.ToDto(), null);
         }
-        else
+        catch (Exception ex)
         {
-            return (null, "Ogiltig geometrityp");
+            return (null, $"Kunde inte spara platsen: {ex.Message}");
         }
-        //sparar platsen i databasen
-        _placeDb.Places.Add(placeDb);
-        await _placeDb.SaveChangesAsync(ct);
-        //omvandlar den sparade platsen till en DTO och returnerar den
-        return (placeDb.ToDto(), null);
     }
+
+    //hämtar adressen för en plats baserat på latitude och longitude
+    public async Task<string?> GetAddressAsync(
+    double latitude,
+    double longitude,
+    CancellationToken ct)
+{
+    // Omvandlar koordinaterna till en punkt med SRID 4326
+    var point = new Point(longitude, latitude)
+    {
+        SRID = 4326
+    };
+
+    // Hämtar adressen från adressservicen
+    return await _addressService.GetAddressAsync(
+        point.AsText(),
+        "4326",
+        ct);
+}
 
     //uppdatera en plats
     public async Task<(PlaceDto? Place, string? Error)> UpdateAsync(
@@ -117,6 +142,7 @@ public class PlaceService : IPlaceService
         await _placeDb.SaveChangesAsync(ct);
         return (place.ToDto(), null);
     }
+
 
     //ta bort en plats via id
     public async Task<(PlaceDto? Place, string? Error)> DeleteAsync(

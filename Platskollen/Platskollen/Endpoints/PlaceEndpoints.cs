@@ -24,6 +24,30 @@ public static class PlaceEndpoints
                 : Results.NotFound();
         });
 
+        //GET - hämta närmaste adress utifrån latitude och longitude
+        places.MapGet("/nearest-address", async (
+            double latitude,
+            double longitude,
+            IPlaceService service,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                var address = await service.GetAddressAsync(latitude, longitude, ct);
+
+                return Results.Ok(new { address });
+            }
+            catch (Exception ex)
+            {
+                return Results.Problem(
+                    statusCode: 500,
+                    title: "Kunde inte hämta adress",
+                    detail: ex.Message);
+            }
+        });
+
+
+
         // POST - Skapar ny plats
         places.MapPost("/", async (
             CreatePlaceDto request,

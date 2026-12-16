@@ -7,7 +7,7 @@ public class AddressService : IAddressService
         _geocodingClient = geocodingClient;
     }
 
-    public async Task<string> GetAddressAsync(string wkt, string epsg, CancellationToken ct)
+    public async Task<string?> GetAddressAsync(string wkt, string epsg, CancellationToken ct)
     {
         var request = new GeocodingRequest
         {

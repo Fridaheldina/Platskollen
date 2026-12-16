@@ -97,8 +97,48 @@ Content-Type: application/json
 {
     "name": "Testplats",
     "category": "Boende",
-    "description": "{{ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd}",
+    "description": "{{dddddddddddddddddddddddddddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd}",
     "geometryType": "Point",
     "latitude": 65.8,
     "longitude": 15.1
+}
+
+
+### Testar tomt namn
+POST {{host}}/api/places
+Content-Type: application/json
+
+{
+    "name": "",
+    "category": "Boende",
+    "description": "Testar tomt namn",
+    "geometryType": "Point",
+    "latitude": 65.8,
+    "longitude": 15.1
+}
+
+### Testar tom kategori
+POST {{host}}/api/places
+Content-Type: application/json
+
+{
+    "name": "Testplats",
+    "category": "",
+    "description": "Testar tom kategori",
+    "geometryType": "Point",
+    "latitude": 65.8,
+    "longitude": 15.1
+}
+
+### testar med ogiltig kategori
+POST http://localhost:5166/api/places
+Content-Type: application/json
+
+{
+  "name": "Testplats",
+  "category": "Ogiltig kategori",
+  "description": "Testar kategorivalidering",
+  "geometryType": "Point",
+  "latitude": 65.8153,
+  "longitude": 15.0867
 }
