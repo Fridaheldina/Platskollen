@@ -5,10 +5,10 @@ public static class PlaceCategories
     public static readonly string [] Allowed =
     [
         "Boenden",
-        "Restauranger",
+        "Restaurang",
         "Butiker",
         "Utflyktsmål",
         "Aktiviteter",
-        "Svampställen"
+        "Svampställe"
     ];
 }

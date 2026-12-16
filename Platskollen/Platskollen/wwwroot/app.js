@@ -87,7 +87,7 @@ function popupFor(place) {
     category.textContent = `Kategori: ${place.category}`;
 
     const description = document.createElement('p');
-    
+
     description.textContent = `Beskrivning: ${place.description || 'Ingen beskrivning tillgänglig'}`;
     const coordinates = document.createElement('p');
 
@@ -443,47 +443,86 @@ map.on(L.Draw.Event.CREATED, async (e) => {
 
     if (instructionMode === 'spatial') {
 
-    console.log("Spatial sökning vald");
+        console.log("Spatial sökning vald");
 
-    // Skickar sökpolygonen till API:et
-    const response = await fetch('/api/places/search', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            wkt: pendingPolygonWkt
-        })
-    });
+        // Skickar sökpolygonen till API:et
+        const response = await fetch('/api/places/search', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                wkt: pendingPolygonWkt
+            })
+        });
 
-    // Kontrollerar om sökningen lyckades
-    if (!response.ok) {
-        alert("Det gick inte att genomföra den spatiala sökningen.");
+        // Kontrollerar om sökningen lyckades
+        if (!response.ok) {
+            alert("Det gick inte att genomföra den spatiala sökningen.");
+            return;
+        }
+
+        // Hämtar platserna som API:et returnerar
+        const matchingPlaces = await response.json();
+
+        console.log("Träffar:", matchingPlaces);
+
+        // Visar sökresultatet på kartan och i listan
+        showPlaces(matchingPlaces);
+
         return;
     }
 
-    // Hämtar platserna som API:et returnerar
-    const matchingPlaces = await response.json();
 
-    console.log("Träffar:", matchingPlaces);
-
-    // Visar sökresultatet på kartan och i listan
-    showPlaces(matchingPlaces);
-
-    return;
-}
-
-    //förbereder formuläret
+    // Förbereder formuläret.
     editingPlaceId = null;
     addPlaceForm.reset();
 
+    // Nollställer adressen inför den nya polygonen.
+    fetchedAddress = null;
+    placeAddress.value = 'Hämtar adress...';
+
+    // Polygoner har inga enskilda latitud- och longitudvärden i formuläret.
     document.getElementById('placeLatitude').value = '';
     document.getElementById('placeLongitude').value = '';
 
     modal.querySelector('h2').textContent = 'Spara område';
 
-    //öppnar formuläret
+    // Öppnar formuläret så att användaren kan fylla i informationen.
     modal.classList.add('show');
+
+    try {
+        // Skickar polygonens WKT till API:et för att hämta en adress.
+        const response = await fetch('/api/places/polygon-address', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                wkt: pendingPolygonWkt
+            })
+        });
+
+        // Kontrollerar att API-anropet lyckades.
+        if (!response.ok) {
+            throw new Error('Kunde inte hämta adressen för polygonen.');
+        }
+
+        // Hämtar adressen som API:et returnerar.
+        const data = await response.json();
+
+        // Sparar adressen och visar den i formuläret.
+        fetchedAddress = data.address ?? null;
+        placeAddress.value = fetchedAddress ?? 'Ingen adress hittades inom 1 km...';
+
+    } catch (error) {
+        console.error('Fel vid adresshämtning för polygon:', error);
+
+        // Om adressen inte kunde hämtas kan polygonen ändå sparas.
+        fetchedAddress = null;
+        placeAddress.value = 'Adressen kunde inte hämtas.';
+    }
+
 });
 
 //knappen för att bekräfta instruktionen
@@ -517,9 +556,9 @@ instructionOkButton.addEventListener('click', () => {
             },
             allowIntersection: false,
             showArea: true
-        }); 
+        });
         polygonDrawer.enable();
-    }    
+    }
 
 });
 
@@ -555,7 +594,7 @@ map.on('click', async (e) => {
         const response = await fetch(
             `/api/places/nearest-address?latitude=${latitude}&longitude=${longitude}`
         );
-        
+
         if (!response.ok) {
             throw new Error('Kunde inte hämta adressen');
         }
@@ -604,7 +643,7 @@ addPlaceForm.addEventListener('submit', async (e) => {
         name: document.getElementById('placeName').value,
         category: document.getElementById('placeCategory').value,
         description: document.getElementById('placeDescription').value,
-        address: isPolygon ? null : fetchedAddress,
+        address: fetchedAddress,
 
         latitude: isPolygon ? null :
             parseFloat(document.getElementById('placeLatitude').value),

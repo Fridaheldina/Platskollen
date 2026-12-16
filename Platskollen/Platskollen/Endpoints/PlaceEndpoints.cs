@@ -47,6 +47,26 @@ public static class PlaceEndpoints
         });
 
 
+        //POST - hämtar närmaste address utifrån en polygon
+        places.MapPost("/polygon-address", async (
+            PolygonAddressRequest request,
+            IPlaceService service,
+            CancellationToken ct) =>
+        {
+            // Kontrollerar att en WKT-sträng har skickats med.
+            if (string.IsNullOrWhiteSpace(request.Wkt))
+            {
+                return Results.BadRequest("Polygonens WKT saknas.");
+            }
+            //hämtar adressen från en punkt inuti polygonen
+            var address = await service.GetPolygonAddressAsync(
+                request.Wkt,
+                ct);
+
+            //returnerar adressen till frontend
+            return Results.Ok(new { address });
+        });
+
 
         // POST - Skapar ny plats
         places.MapPost("/", async (
@@ -54,10 +74,8 @@ public static class PlaceEndpoints
             IPlaceService service,
             CancellationToken ct) =>
         {
-            var errors = DtoValidator.Validate(request);
 
-            Console.WriteLine($"Antal valideringsfel: {errors.Count}");
-            Console.WriteLine($"Beskrivningens längd: {request.Description?.Length}");
+            var errors = DtoValidator.Validate(request);
 
             if (errors.Count > 0)
             {

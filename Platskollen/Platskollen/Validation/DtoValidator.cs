@@ -19,6 +19,7 @@ public static class DtoValidator
 
             Validator.TryValidateProperty(value, context, results);
 
+            // Kontrollerar att kategorin finns i den tillåtna listan.
             if (property.Name == "Category" &&
             value is string category &&
             !string.IsNullOrWhiteSpace(category) &&
