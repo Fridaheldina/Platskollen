@@ -128,7 +128,8 @@ function applyFilters() {
         // Kontrollerar sökningen
         const matchesSearch =
             place.name.toLowerCase().includes(searchText) ||
-            place.category.toLowerCase().includes(searchText);
+            place.category.toLowerCase().includes(searchText) ||
+            (place.address || "").toLowerCase().includes(searchText);
 
         // Kontrollerar vald kategori
         const matchesCategory =
