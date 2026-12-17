@@ -113,8 +113,6 @@ async function loadPlaces() {
     const response = await fetch('/api/places');
     allPlaces = await response.json();
 
-    console.log(allPlaces);
-
     applyFilters(); //visar alla platser
 }
 
@@ -149,7 +147,6 @@ filterButtons.forEach(button => {
     button.addEventListener('click', () => {
 
         const category = button.dataset.category;
-        console.log("Vald kategori:", category);
 
         // Om användaren väljer Alla
         if (category === 'all') {
@@ -443,12 +440,7 @@ map.on(L.Draw.Event.CREATED, async (e) => {
     //skapar WKT-strängen
     pendingPolygonWkt = `POLYGON((${wktCoordinates.join(', ')}))`;
 
-    console.log("WKT:", pendingPolygonWkt);
-
     if (instructionMode === 'spatial') {
-
-        console.log("Spatial sökning vald");
-
         // Skickar sökpolygonen till API:et
         const response = await fetch('/api/places/search', {
             method: 'POST',
@@ -468,8 +460,6 @@ map.on(L.Draw.Event.CREATED, async (e) => {
 
         // Hämtar platserna som API:et returnerar
         const matchingPlaces = await response.json();
-
-        console.log("Träffar:", matchingPlaces);
 
         // Visar sökresultatet på kartan och i listan
         showPlaces(matchingPlaces);
