@@ -6,7 +6,7 @@ public static class PlaceCategories
     [
         "Boenden",
         "Restaurang",
-        "Butiker",
+        "Butik",
         "Utflyktsmål",
         "Aktiviteter",
         "Svampställe"
