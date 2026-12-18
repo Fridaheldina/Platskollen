@@ -25,4 +25,8 @@ public interface IPlaceService
     Task<(PlaceDto? Place, string? Error)> DeleteAsync(
         int id,
         CancellationToken ct);
+
+    Task<(List<PlaceDto>? Places, string? Error)> SearchWithinAsync(
+        string wkt,
+        CancellationToken ct);
 }

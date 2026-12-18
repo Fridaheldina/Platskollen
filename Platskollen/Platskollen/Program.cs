@@ -45,6 +45,3 @@ app.UseStaticFiles();
 app.MapPlaceEndpoints();
 
 app.Run();
-
-//record för requesten
-record SearchRequest(string Wkt);
