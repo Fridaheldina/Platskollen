@@ -21,17 +21,6 @@ GET {{host}}/api/places/1
 ### ta bort en plats
 DELETE {{host}}/api/places/1
 
-### Lägg till ytterligare en plats
-POST {{host}}/api/places
-Content-Type: application/json
-
-{
-    "name": "Fridas hem",
-    "category": "Boende",
-    "description": "Hemadress till Frida Lundberg",
-    "latitude": 65.8382,
-    "longitude": 14.9190
-}
 
 ### Hitta platser inom ett område
 POST {{host}}/api/places/search
@@ -44,6 +33,7 @@ Content-Type: application/json
 
 ### Testar GET med ID som inte finns
 GET http://localhost:5166/api/places/99999
+
 
 ### Testar POST utan koordinater
 POST http://localhost:5166/api/places

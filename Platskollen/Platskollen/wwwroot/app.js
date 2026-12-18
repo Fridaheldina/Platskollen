@@ -75,6 +75,27 @@ let fetchedAddress = null;
 
 let instructionMode = 'place';
 
+function clearPendingPolygon(removeFromMap = false) {
+    if (removeFromMap && pendingPolygonLayer) {
+        drawnItems.removeLayer(pendingPolygonLayer);
+    }
+    pendingPolygonWkt = null;
+    pendingPolygonLayer = null;
+}
+
+//Skapar <p><strong>Etikett:</strong> värde</p> utana tt tolka värdet som HTML
+function labeledParagraph(label, value) {
+    const p = document.createElement('p');
+
+    const strong = document.createElement('strong');
+    strong.textContent = `${label}:`;
+
+    //createTextNode behandlar alltid innehållet som en ren text
+    p.append(strong, document.createTextNode(` ${value}`));
+    return p;
+
+}
+
 
 //bygger popup rutan med text content så att text från användaren aldrig tolkas som html
 function popupFor(place) {
@@ -89,20 +110,17 @@ function popupFor(place) {
     category.classList.add('place-category');
     category.classList.add(`category-${place.category.toLowerCase()}`);
 
-    const description = document.createElement('p');
-    description.innerHTML = `<strong>Beskrivning:</strong> ${place.description || 'Ingen beskrivning tillgänglig'}`;
+    const description = labeledParagraph(
+        'Beskrivning',
+        place.description || 'Ingen beskrivning tillgänglig');
 
-    const address = document.createElement('p');
-    address.innerHTML = `<strong>Adress:</strong> ${place.address || 'Ingen adress tillgänglig inom 1km från denna punkt...'}`;
+    const address = labeledParagraph(
+        'Adress',
+        place.address || 'Ingen adress tillgänglig inom 1km från denna punkt...');
 
-    const coordinates = document.createElement('p');
-
-
-    if (place.geometryType === "Polygon") {
-    coordinates.innerHTML = `<strong>Typ:</strong> Område`;
-    } else {
-        coordinates.innerHTML = `<strong>Koordinater:</strong> ${place.latitude}, ${place.longitude}`;
-    }
+    const coordinates = place.geometryType === 'Polygon'
+    ? labeledParagraph('Typ', 'Område')
+    : labeledParagraph('Koordinater', `${place.latitude}, ${place.longitude}`);
 
     div.append(title, category, description, address, coordinates);
     return div;
@@ -441,6 +459,12 @@ map.on(L.Draw.Event.CREATED, async (e) => {
     pendingPolygonWkt = `POLYGON((${wktCoordinates.join(', ')}))`;
 
     if (instructionMode === 'spatial') {
+        const searchWkt = pendingPolygonWkt;
+
+        //sökpolygonen ska inte räknas som ett område som väntas på att sparas
+        pendingPolygonWkt = null;
+        pendingPolygonLayer = null;
+
         // Skickar sökpolygonen till API:et
         const response = await fetch('/api/places/search', {
             method: 'POST',
@@ -448,22 +472,24 @@ map.on(L.Draw.Event.CREATED, async (e) => {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                wkt: pendingPolygonWkt
+                wkt: searchWkt
             })
         });
 
         // Kontrollerar om sökningen lyckades
         if (!response.ok) {
+            drawnItems.removeLayer(layer);
             alert("Det gick inte att genomföra den spatiala sökningen.");
             return;
         }
 
         // Hämtar platserna som API:et returnerar
         const matchingPlaces = await response.json();
-
         // Visar sökresultatet på kartan och i listan
         showPlaces(matchingPlaces);
 
+        //showplaces tömmer drawnItems, så sökområdet lägs tillbaka för att synas på kartan
+        drawnItems.addLayer(layer);
         return;
     }
 
@@ -561,6 +587,8 @@ map.on('click', async (e) => {
     if (!addingPlace) return;
 
     editingPlaceId = null;
+    pendingPolygonWkt = null;
+    pendingPolygonLayer = null;
     addPlaceForm.reset();
 
     modal.querySelector('h2').textContent = 'Lägg till en plats';

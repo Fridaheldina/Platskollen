@@ -86,10 +86,10 @@ public class PlaceService : IPlaceService
 
                 //hämtar närmaste adress inom 1000m från punkten
                 placeDb.Address = await _addressService.GetAddressAsync(
-                    interiorPoint.AsText(), 
-                    "4326", 
+                    interiorPoint.AsText(),
+                    "4326",
                     ct);
-                
+
                 //sparar polygonens geometri på platsen
                 placeDb.Geometry = polygon;
             }
@@ -177,6 +177,41 @@ public class PlaceService : IPlaceService
         await _placeDb.SaveChangesAsync(ct);
         return (place.ToDto(), null);
     }
+
+    //söker efter platser som ligger inom eller överlappar ett område
+    public async Task<(List<PlaceDto>? Places, string? Error)> SearchWithinAsync(
+        string wkt,
+        CancellationToken ct)
+    {
+        Geometry searchArea;
+
+        try
+        {
+            //omvandlar WKT-strängen till en geometri
+            searchArea = new WKTReader().Read(wkt);
+        }
+        catch (Exception ex) when (ex is ParseException or ArgumentException)
+        {
+            //parseException = felaktig syntax, ArgumentException = t.ex polygon som inte är stängd
+            return (null, "Sökområdett har ogiltig WKT");
+        }
+        //sökområdet måste vara een giltif polygon (inte t.ex en linje eller självkorsande)
+        if (searchArea is not Polygon || !searchArea.IsValid)
+        {
+            return (null, "Sökområdet måste vara en giltig polygon");
+        }
+        //Samma koordinatsystem som dom sparade platsern, annars ger SQL server inga träffar
+        searchArea.SRID = 4326;
+
+        //databasen gör den spatiala jämförelsen (STIntersects)
+        var places = await _placeDb.Places
+        .AsNoTracking()
+        .Where(p => p.Geometry.Intersects(searchArea))
+        .ToListAsync(ct);
+
+        return (places.Select(p => p.ToDto()).ToList(), null);
+    }
+
 
 
     //ta bort en plats via id

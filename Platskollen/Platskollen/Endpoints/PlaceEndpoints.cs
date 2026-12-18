@@ -67,6 +67,33 @@ public static class PlaceEndpoints
             return Results.Ok(new { address });
         });
 
+        
+        //POST - söker efter platser inom ett ritat område
+        places.MapPost("/search", async (
+            SpatialSearchRequest request,
+            IPlaceService service,
+            CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Wkt))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["wkt"] = ["Sökområdets WKT saknas"]
+                });
+            }
+            var result = await service.SearchWithinAsync(request.Wkt, ct);
+
+            if (result.Error != null)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["wkt"] = [result.Error]
+                });
+            }
+
+            return Results.Ok(result.Places);
+        });
+
 
         // POST - Skapar ny plats
         places.MapPost("/", async (
